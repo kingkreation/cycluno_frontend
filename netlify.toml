@@ -1,0 +1,38 @@
+[build]
+  command = "npm install && npm run build:client"
+  functions = "netlify/functions"
+  publish = "dist"
+
+[build.environment]
+  NODE_ENV = "production"
+
+[functions]
+  external_node_modules = ["express", "cors"]
+  node_bundler = "esbuild"
+
+# SPA routing - serve index.html for all non-API routes
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+  conditions = { "Not" = [{ "Path" = "/api/*" }] }
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+# Cache control for static assets
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, immutable, max-age=31536000"
+
+# Cache control for HTML (no cache)
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    X-XSS-Protection = "1; mode=block"
